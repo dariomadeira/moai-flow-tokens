@@ -97,15 +97,27 @@ def work(p):
                 "proxy":ph+":"+str(pp)}
     return None
 
+# Solo entrypoints de CDN que sirven token: flow-cdn-gcp y el pool qwilt.
+# Los nodos edge-* entregan el 302 pero después no reproducen el MPD.
+GOOD = lambda h: h == "flow-cdn-gcp.app.flow.com.ar" or h.endswith(".qwilted-cds.cqloud.com")
+
 out=[]; seen=set()
 with concurrent.futures.ThreadPoolExecutor(max_workers=60) as ex:
     for r in ex.map(work,items):
         if not r: continue
+        if not GOOD(r['host']): continue
         if r['sip'] in seen: continue
         seen.add(r['sip']); out.append(r)
         print("MINT",r['sip'],r['redirector'],r['host'],flush=True)
-        if len(out)>=15: break
+        if len(out)>=14: break
 
 print("total",len(out),flush=True)
-json.dump({"updated":int(time.time()),"tokens":out},open("tokens.json","w"),indent=1)
-print(open("tokens.json").read()[:200])
+doc={"updated":int(time.time()),"tokens":out}
+json.dump(doc,open("tokens.json","w"),indent=1)
+
+# tokens.txt: formato plano que consume el plugin (host|tok|exp por linea).
+with open("tokens.txt","w") as f:
+    f.write("# host|tok|exp  (generado %d)\n" % doc["updated"])
+    for t in out:
+        f.write("%s|%s|%d\n" % (t["host"],t["tok"],t["exp"]))
+print("tokens.txt lines",len(out),flush=True)
