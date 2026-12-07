@@ -218,3 +218,27 @@ curl -sD - -o /dev/null -H 'Origin: https://portal.app.flow.com.ar' \
 | 2026-12-07 | Prueba de que el token no está atado a IP (5 IPs, 230/230 canales) |
 | 2026-12-07 | Repo `moai-flow-tokens` + refresh cada 6 h |
 | 2026-12-07 | Plugin v1.8.4: consume tokens remotos; health check diario |
+
+## 12. ¿Cuántos dispositivos pueden ver a la vez?
+
+El JWT no declara tope por token: `max_sessions = 0`, `session_timeout = 0`,
+`device_id = ""`, `session_id = ""`. El CDN tampoco lo aplica en la práctica.
+
+Medido con un token publicado, desde una sola red y con el `Origin` correcto:
+
+| Prueba | Resultado |
+|---|---|
+| 40 descargas simultáneas del **mismo** segmento | 40/40 `200`, mismo byte-count |
+| 60 recargas de MPD simultáneas (60 "reproductores") | 60/60 `200` |
+| 16 reproductores pidiendo segmentos 10 s | 230 segmentos, 0 errores |
+| 32 reproductores pidiendo segmentos 8 s | 251 segmentos, 0 errores |
+| 64 reproductores 6 s repartidos en 4 tokens | 263 segmentos, 0 errores |
+
+En ninguna prueba apareció `403`, `401` ni `429`. Conclusión: **no hay un
+límite de dispositivos impuesto por el token**; el techo real es el ancho de
+banda de cada equipo/red y la capacidad del CDN. Varios equipos pueden usar el
+mismo token, y el plugin además reparte entre los ~11 tokens publicados.
+
+Salvedad: todas las pruebas salieron por la misma IP de origen. Ya está probado
+que el token no valida IP (§3), así que equipos en otras redes funcionan igual;
+lo medido es concurrencia, no geografía.
