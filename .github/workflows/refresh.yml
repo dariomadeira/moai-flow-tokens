@@ -1,0 +1,21 @@
+name: refresh
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mint via AR proxies
+        run: python3 tools/mint.py
+      - name: Commit if changed
+        run: |
+          git config user.name "flow-refresh"
+          git config user.email "flow-refresh@users.noreply.github.com"
+          git add tokens.json
+          git diff --staged --quiet || git commit -m "tokens $(date -u +%FT%TZ)"
+          git push
