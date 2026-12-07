@@ -1,0 +1,66 @@
+name: health
+on:
+  schedule:
+    - cron: "23 11 * * *"
+  workflow_dispatch:
+    inputs:
+      min_hours:
+        description: "Umbral de horas restantes para alertar (test)"
+        default: "12"
+      max_stale_h:
+        description: "Horas maximas sin refresh (test)"
+        default: "9"
+permissions:
+  contents: read
+  issues: write
+  actions: write
+concurrency:
+  group: health
+  cancel-in-progress: false
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      MIN_HOURS: ${{ github.event.inputs.min_hours || '12' }}
+      MAX_STALE_H: ${{ github.event.inputs.max_stale_h || '9' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tokens
+        id: check
+        run: |
+          set +e
+          python3 tools/health.py | tee health.json
+          OK=$(python3 -c "import json;print(str(json.load(open('health.json')).get('ok', False)).lower())")
+          echo "ok=$OK" >> "$GITHUB_OUTPUT"
+      - name: Refresh now if unhealthy
+        if: steps.check.outputs.ok != 'true'
+        run: gh workflow run refresh.yml --repo "$REPO"
+      - name: Report
+        if: steps.check.outputs.ok != 'true'
+        run: |
+          TITLE="Tokens Flow: refresh caido o por vencer"
+          BODY="Chequeo automatico $(date -u +%FT%TZ)"
+          BODY="$BODY
+
+$(cat health.json)"
+          BODY="$BODY
+
+Se disparo un refresh inmediato. Revisar https://github.com/$REPO/actions"
+          NUM=$(gh issue list --repo "$REPO" --state open --search "in:title $TITLE" --json number --jq '.[0].number // empty')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --repo "$REPO" --body "$BODY"
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --body "$BODY" --assignee ${{ github.repository_owner }}
+          fi
+      - name: Close issue when healthy again
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          TITLE="Tokens Flow: refresh caido o por vencer"
+          for NUM in $(gh issue list --repo "$REPO" --state open --search "in:title $TITLE" --json number --jq '.[].number'); do
+            gh issue close "$NUM" --repo "$REPO" --comment "Resuelto: hay tokens vigentes otra vez."
+          done
+      - name: Fail the job when unhealthy
+        if: steps.check.outputs.ok != 'true'
+        run: exit 1
