@@ -41,13 +41,7 @@ jobs:
         if: steps.check.outputs.ok != 'true'
         run: |
           TITLE="Tokens Flow: refresh caido o por vencer"
-          BODY="Chequeo automatico $(date -u +%FT%TZ)"
-          BODY="$BODY
-
-$(cat health.json)"
-          BODY="$BODY
-
-Se disparo un refresh inmediato. Revisar https://github.com/$REPO/actions"
+          BODY=$(printf '%s\n\n%s\n\nSe disparo un refresh inmediato. Revisar https://github.com/%s/actions' "Chequeo automatico $(date -u +%FT%TZ)" "$(cat health.json)" "$REPO")
           NUM=$(gh issue list --repo "$REPO" --state open --search "in:title $TITLE" --json number --jq '.[0].number // empty')
           if [ -n "$NUM" ]; then
             gh issue comment "$NUM" --repo "$REPO" --body "$BODY"
