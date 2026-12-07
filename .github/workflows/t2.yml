@@ -1,0 +1,21 @@
+name: v2
+on:
+  workflow_dispatch:
+    inputs:
+      min_hours:
+        description: "x"
+        default: "12"
+permissions:
+  contents: read
+  issues: write
+  actions: write
+concurrency:
+  group: health2
+  cancel-in-progress: false
+jobs:
+  h:
+    runs-on: ubuntu-latest
+    env:
+      MIN_HOURS: ${{ github.event.inputs.min_hours || '12' }}
+    steps:
+      - run: echo "min=$MIN_HOURS"
