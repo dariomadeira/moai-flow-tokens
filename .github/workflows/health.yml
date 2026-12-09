@@ -9,7 +9,7 @@ on:
         default: "12"
       max_stale_h:
         description: "Horas maximas sin refresh (test)"
-        default: "9"
+        default: "26"
 permissions:
   contents: read
   issues: write
@@ -24,7 +24,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
       MIN_HOURS: ${{ github.event.inputs.min_hours || '12' }}
-      MAX_STALE_H: ${{ github.event.inputs.max_stale_h || '9' }}
+      MAX_STALE_H: ${{ github.event.inputs.max_stale_h || '26' }}
     steps:
       - uses: actions/checkout@v4
       - name: Check tokens

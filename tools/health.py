@@ -10,7 +10,7 @@ import json, os, sys, time, urllib.request
 
 RAW = "https://raw.githubusercontent.com/dariomadeira/moai-flow-tokens/main"
 MIN_HOURS = float(os.environ.get("MIN_HOURS", "12"))
-MAX_STALE_H = float(os.environ.get("MAX_STALE_H", "9"))
+MAX_STALE_H = float(os.environ.get("MAX_STALE_H", "26"))
 UA = {"User-Agent": "moai-flow-tokens-health/1.0"}
 
 def get(url):

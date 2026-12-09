@@ -1,7 +1,9 @@
 name: refresh
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    # Cada 3 h. GitHub retrasa/saltea crons en repos poco activos, asi que
+    # pedimos mas slots de los necesarios para que caigan suficientes runs.
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
